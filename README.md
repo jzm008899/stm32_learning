@@ -6,7 +6,8 @@ STM32 学习过程的练习工程合集。主力板子是 STM32F103C8T6（Blue P
 
 | 目录 | 内容 | 用到的外设 |
 | --- | --- | --- |
-| [`KK_26_12_1_KLED`](KK_26_12_1_KLED/) | 三色 LED + 舵机 + 按键 + 光敏联动 | TIM1_CH1/2/3 PWM、TIM2 1 ms 节拍、TIM3_CH2 舵机、TIM4 闪烁、EXTI 按键、ADC/GPIO 光敏 |
+| [`KK_26_11_27_KLED`](KK_26_11_27_KLED/) | 三色 LED 呼吸流动 + 按键跳转 | TIM1_CH1/2/3 PWM（1 kHz）、TIM2 1 ms 节拍、EXTI 按键 |
+| [`KK_26_12_1_KLED`](KK_26_12_1_KLED/) | 三色 LED + 舵机 + 按键 + 光敏联动 | TIM1_CH1/2/3 PWM、TIM2 1 ms 节拍、TIM3_CH2 舵机、TIM4 闪烁、EXTI 按键、GPIO 光敏 |
 
 每个子目录都有独立的 `README.md` 和 `.gitignore`，编译产物（`build/`）不会进仓库。
 
