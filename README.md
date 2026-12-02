@@ -1,2 +1,35 @@
 # stm32_learning
-主播主播，我们这样学真的没问题吗
+
+STM32 学习过程的练习工程合集。主力板子是 STM32F103C8T6（Blue Pill），从点灯一路练到定时器、PWM、舵机和传感器联动。
+
+## 工程列表
+
+| 目录 | 内容 | 用到的外设 |
+| --- | --- | --- |
+| [`KK_26_12_1_KLED`](KK_26_12_1_KLED/) | 三色 LED + 舵机 + 按键 + 光敏联动 | TIM1_CH1/2/3 PWM、TIM2 1 ms 节拍、TIM3_CH2 舵机、TIM4 闪烁、EXTI 按键、ADC/GPIO 光敏 |
+
+每个子目录都有独立的 `README.md` 和 `.gitignore`，编译产物（`build/`）不会进仓库。
+
+## 硬件环境
+
+- MCU：STM32F103C8T6，HSE 8 MHz × PLL9 = 72 MHz
+- 外设初始化：STM32CubeMX（工程 `.ioc` 与代码一起提交，改外设后重新生成）
+- 编译：EIDE（VS Code Embedded IDE）+ `arm-none-eabi-gcc`
+- 下载调试：ST-Link
+
+## 怎么打开一个工程
+
+1. VS Code 装 EIDE 插件；
+2. 直接用 VS Code 打开对应子目录（或该目录下的 `*.code-workspace`）；
+3. 工具链选 GCC ARM，目标 `Debug`，编译产物落在该子目录的 `build/Debug/`。
+
+## 新增一个练习
+
+```bash
+# 在 CubeMX 里生成到本目录下的新子文件夹后
+git add 新子目录
+git commit -m "add: 练习名"
+git push
+```
+
+新工程的 `.gitignore` 记得至少挡住 `build/`、`.settings/`、`.eide/log`。
