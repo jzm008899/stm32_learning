@@ -59,6 +59,26 @@ PB0 仍是 `GPIO_PULLUP` 输入、`OBSTACLE_LEVEL` 仍是 `1U`，所以传感器
 
 注意：本版虽然加了 ADC/DMA，但 PB0 的下拉/上拉配置没变，这条保护**没有受到影响**。
 
+### 6. 按键 KEY_B 从 PA0 换到 PB5，触发极性相反
+
+| | 12_1 | 12_2 |
+| --- | --- | --- |
+| 引脚 | PA0 | **PB5** |
+| 触发边沿 | `GPIO_MODE_IT_FALLING` | `GPIO_MODE_IT_RISING` |
+| 上下拉 | `GPIO_PULLUP` | `GPIO_PULLDOWN` |
+| EXTI 线 | `EXTI0_IRQn` | `EXTI9_5_IRQn` |
+| 接线含义 | 按下接地（低电平有效） | 按下接高（高电平有效） |
+
+其余四个键（Key1 = PA2、Key2 = PA4、Key3 = PA6、KEY_A = PB1）都是**下降沿 + 上拉**，
+只有 KEY_B 反过来，是**上升沿 + 下拉**。`.ioc` 里对应 `PB5.GPIO_ModeDefaultEXTI=GPIO_MODE_IT_RISING`、
+`PB5.GPIO_PuPd=GPIO_PULLDOWN`。
+
+> 换脚时硬件接线必须跟着改：KEY_B 现在要求按键另一端接 **VCC**，不再接 GND。
+> 如果实际还是接到 GND，这个键会因为内部下拉一直读到低电平而**完全没反应**。
+
+另外 `Core/Src/main.c` 里 `Ctrl_ReqBlinkSlower()` 那行行尾注释仍写着 `/* PA0 */`，
+是换脚之前留下的，不影响功能但会误导。
+
 ## 目录结构
 
 | 路径 | 说明 |
@@ -80,6 +100,6 @@ VS Code + EIDE 插件打开本目录（或用 `KK_26_11_27_KLED.code-workspace`�
 
 ## 和上一版的实际差异
 
-只动了 `Core/Src/app_ctrl.c` 的状态切换逻辑，以及新增 `adc.c` / `dma.c`；
+只动了 `Core/Src/app_ctrl.c` 的状态切换逻辑、`gpio.c` 里 KEY_B 的换脚，以及新增 `adc.c` / `dma.c`；
 `app_led.c`、`app_servo.c`、`tim.c` 的逻辑与 12_1 版完全一致。
-`gpio.c`、`main.c`、`stm32f1xx_it.c` 的改动都来自 CubeMX 重新生成（加 ADC/DMA）。
+`main.c`、`stm32f1xx_it.c` 的其余改动来自 CubeMX 重新生成（ADC/DMA + `EXTI9_5` 中断入口）。
