@@ -35,7 +35,3 @@ git push
 ```
 
 新工程的 `.gitignore` 记得至少挡住 `build/`、`.settings/`、`.eide/log`。
-
-## 其他
-
-- [`laowucat/`](laowucat/) —— 跟 STM32 无关的整活程序：用 `#define` 把 C++ 全写成猫叫的「猫猫斗兽场」。
