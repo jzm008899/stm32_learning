@@ -3,6 +3,7 @@
         {
             "name": "STM32F103C8T6",
             "includePath": [
+                "${workspaceFolder}/Core/App/Inc",
                 "${workspaceFolder}/Core/Inc",
                 "${workspaceFolder}/Drivers/STM32F1xx_HAL_Driver/Inc",
                 "${workspaceFolder}/Drivers/STM32F1xx_HAL_Driver/Inc/Legacy",

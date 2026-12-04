@@ -90,14 +90,26 @@ void ServoMode_Select(ServoMode mode)
 
 ## 目录结构
 
+自己写的代码全部集中在 `Core/App/`，和 CubeMX 生成的代码分开：
+
+```
+Core/
+├── App/              ← 我写的代码（CubeMX 重新生成不会碰）
+│   ├── Inc/   app.h  key.h  led.h  light.h  servo.h  servo_mode.h
+│   └── Src/   app.c  key.c  led.c  light.c  servo.c  servo_mode.c
+├── Src/              ← CubeMX 生成：main.c gpio.c tim.c adc.c dma.c ...
+├── Inc/              ← CubeMX 生成：main.h gpio.h tim.h adc.h ...
+└── Startup/
+```
+
 | 路径 | 说明 |
 | --- | --- |
-| `Core/Src/app.c`、`Core/Inc/app.h` | 调度层：初始化 + 任务表 |
-| `Core/Src/servo_mode.c` | 档位状态机（策略中心） |
-| `Core/Src/servo.c` | 舵机驱动：模式、位置、扫描方向 |
-| `Core/Src/led.c` | LED 驱动：颜色 + 闪烁相位 + 去重 |
-| `Core/Src/key.c` | 按键查表分发 |
-| `Core/Src/light.c` | 光敏采样 |
+| `Core/App/Src/app.c`、`Core/App/Inc/app.h` | 调度层：初始化 + 任务表 |
+| `Core/App/Src/servo_mode.c` | 档位状态机（策略中心） |
+| `Core/App/Src/servo.c` | 舵机驱动：模式、位置、扫描方向 |
+| `Core/App/Src/led.c` | LED 驱动：颜色 + 闪烁相位 + 去重 |
+| `Core/App/Src/key.c` | 按键查表分发 |
+| `Core/App/Src/light.c` | 光敏采样 |
 | `old/` | **重构前**的 `app_ctrl` / `app_led` / `app_servo` 原文件，**不参与编译**，留作对照 |
 | `Core/Src/adc.c`、`Core/Src/dma.c` | ADC1 + DMA1 初始化（仍未接入，同 12_2） |
 | `Core/Src/main.c` | 外设初始化；TIM2 → `App_Tick_1ms()`，TIM4 → `Led_BlinkTick()`，EXTI → `Key_Dispatch()` |
@@ -105,7 +117,26 @@ void ServoMode_Select(ServoMode mode)
 | `.eide` | EIDE 工程配置 |
 | `KK_26_11_27_KLED.ioc` | CubeMX 工程文件（名字沿用最早的，内容是本版配置） |
 
-`old/` 里的文件不在 `compile_commands.json` 的 32 个编译单元中，确认不参与构建。
+`old/` 里的文件不参与编译。实测编译单元共 32 个：10 个 CubeMX 生成源 + 6 个 `Core/App/Src` + 15 个 HAL 驱动 + 1 个启动文件，`old/` 一个都没有。
+
+### 为什么这么分
+
+- **CubeMX 重新生成只碰它自己管理的文件**（`main.c`、`gpio.c`、`stm32f1xx_it.c` 等）。业务代码搬进 `Core/App/` 后，重新生成 `.ioc` 不会覆盖或删掉它们。
+- **EIDE 递归扫描源目录**：`eide.yml` 里 `srcDirs: [Core, Drivers]`，所以 `Core/App/Src` 自动参与编译，源目录列表不用改。
+- **加新模块只做两件事**：`.h` 放 `Core/App/Inc`，`.c` 放 `Core/App/Src`，然后直接 `#include "xxx.h"` —— 包含路径已经配好了。
+- `Core/App/Inc` 这条包含路径是本次调整**新增**的，加在 `.eide/eide.yml` 的 `incList`（Debug / Release 两个 target 各一份）和 `.vscode/c_cpp_properties.json` 的 `includePath` 里。IntelliSense 报红的话，重开一下 VS Code 窗口。
+
+> `.cproject` 没跟着改（那是 STM32CubeIDE 的工程文件，EIDE 不用它）。如果以后用 CubeIDE 打开，需要手动在 Include paths 里加 `../Core/App/Inc`。
+
+### 移动后的验证
+
+用 EIDE 自带的 `arm-none-eabi-gcc`（15.2.1）重新编译并链接过一次：
+
+- 16 个源文件（10 个生成源 + 6 个应用源）全部编译通过
+- 15 个 HAL 驱动编译通过
+- 链接成功，产出 `text 54760 / data 36 / bss 2004` 的 ELF（约 54.8 KB 代码，64 KB Flash 装得下）
+
+说明移动后包含路径正确、符号全部解析，工程能正常构建。
 
 ## 构建
 
