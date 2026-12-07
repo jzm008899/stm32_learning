@@ -134,9 +134,12 @@ Core/
 
 - 16 个源文件（10 个生成源 + 6 个应用源）全部编译通过
 - 15 个 HAL 驱动编译通过
-- 链接成功，产出 `text 54760 / data 36 / bss 2004` 的 ELF（约 54.8 KB 代码，64 KB Flash 装得下）
+- 链接成功，Flash 约 **9.9 KB**（`text 9896 + data 36`），RAM 约 **2.0 KB**（`data 36 + bss 2004`）
 
 说明移动后包含路径正确、符号全部解析，工程能正常构建。
+
+> 体积要按 `-Og` + `-ffunction-sections -fdata-sections` + `--gc-sections` 量才准。
+> 少了后两个参数，HAL 里没用到的函数会被一起链进去，数字会虚高好几倍。
 
 ## 构建
 
