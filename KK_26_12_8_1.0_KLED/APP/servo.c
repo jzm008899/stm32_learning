@@ -1,0 +1,143 @@
+/* ============================================================================
+ * servo.c —— 舵机层
+ *
+ * 职责：把"当前模式"变成 TIM3 的脉宽，每 20 ms 走一步。
+ *       不知道档位、不知道颜色、不读光敏。
+ *
+ * 谁调我：任务表每 20 ms 调 Servo_Task()
+ *          ServoMode 模块调 Servo_SetMode() 换模式
+ *
+ * 为什么是 20 ms：舵机信号是 50 Hz，每 20 ms 才读一次脉宽。
+ *                 比 20 ms 更快它不看，更慢就丢帧、动作变顿。
+ * ==========================================================================*/
+
+#include "servo.h"
+#include "tim.h"
+
+/* ---- 硬件参数 ---------------------------------------------------------- */
+#define SERVO_CH          TIM_CHANNEL_2   /* PA7，TIM3_CH2 */
+#define SERVO_MIN_US      500u            /* 位置下限 */
+#define SERVO_MID_US      1500u           /* 中位 */
+#define SERVO_MAX_US      2500u           /* 位置上限 */
+
+/* ---- 速度参数（改速度只改这三个数）------------------------------------ */
+#define SERVO_SWEEP_SPEED_SLOW  10u   /* 慢扫每步 µs → 2000 µs 需 200 步 = 4 s 单向 */
+#define SERVO_SWEEP_SPEED_FAST  40u   /* 快扫每步 µs → 2000 µs 需  50 步 = 1 s 单向 */
+#define SERVO_MID_STEP          10u   /* 回中位每步 µs，与扫描步长独立 */
+
+/* ---- 状态实例：本模块唯一的可变变量 ----------------------------------- */
+/* static：内部链接，只有本文件能访问；volatile：无中断改写，但保持与 Led 模块一致的写法 */
+static volatile Servo s_servo;
+
+/* ---- 内部函数 ---------------------------------------------------------- */
+
+/* 唯一写 TIM3 CCR 的地方。先夹紧，防止越界打舵机限位 */
+static void Servo_SetPulse(uint16_t positionUs)
+{
+    if (positionUs < SERVO_MIN_US)
+    {
+        positionUs = SERVO_MIN_US;
+    }
+    if (positionUs > SERVO_MAX_US)
+    {
+        positionUs = SERVO_MAX_US;
+    }
+
+    __HAL_TIM_SET_COMPARE(&htim3, SERVO_CH, positionUs);
+}
+
+/* 朝中位移动一步；离得不足一步就直接到位，避免在中位附近来回抖 */
+static void Servo_MoveToMid(void)
+{
+    if (s_servo.positionUs > SERVO_MID_US)
+    {
+        uint16_t distance = (uint16_t)(s_servo.positionUs - SERVO_MID_US);
+
+        if (distance <= SERVO_MID_STEP)
+        {
+            s_servo.positionUs = SERVO_MID_US;
+        }
+        else
+        {
+            s_servo.positionUs = (uint16_t)(s_servo.positionUs - SERVO_MID_STEP);
+        }
+    }
+    else if (s_servo.positionUs < SERVO_MID_US)
+    {
+        uint16_t distance = (uint16_t)(SERVO_MID_US - s_servo.positionUs);
+
+        if (distance <= SERVO_MID_STEP)
+        {
+            s_servo.positionUs = SERVO_MID_US;
+        }
+        else
+        {
+            s_servo.positionUs = (uint16_t)(s_servo.positionUs + SERVO_MID_STEP);
+        }
+    }
+}
+
+/* 沿扫描方向走一步；撞到 500 或 2500 先夹住，下一帧再掉头 */
+static void Servo_SweepStep(uint16_t stepUs)
+{
+    if (s_servo.sweepDirection == SWEEP_UP)
+    {
+        s_servo.positionUs = (uint16_t)(s_servo.positionUs + stepUs);
+
+        if (s_servo.positionUs >= SERVO_MAX_US)
+        {
+            s_servo.positionUs = SERVO_MAX_US;
+            s_servo.sweepDirection = SWEEP_DOWN;
+        }
+    }
+    else
+    {
+        s_servo.positionUs = (uint16_t)(s_servo.positionUs - stepUs);
+
+        if (s_servo.positionUs <= SERVO_MIN_US)
+        {
+            s_servo.positionUs = SERVO_MIN_US;
+            s_servo.sweepDirection = SWEEP_UP;
+        }
+    }
+}
+
+/* ---- 对外接口 ---------------------------------------------------------- */
+
+void Servo_Init(void)
+{
+    HAL_TIM_PWM_Start(&htim3, SERVO_CH);
+
+    s_servo.mode           = SERVO_IDLE;
+    s_servo.positionUs     = SERVO_MID_US;
+    s_servo.sweepDirection = SWEEP_UP;
+
+    Servo_SetPulse(s_servo.positionUs);
+}
+
+void Servo_Task(void)
+{
+    /* 不写 default：以后加新模式忘了处理，编译器会用 -Wswitch 提醒 */
+    switch (s_servo.mode)
+    {
+        case SERVO_IDLE:
+            Servo_MoveToMid();
+            break;
+
+        case SERVO_SLOW:
+            Servo_SweepStep(SERVO_SWEEP_SPEED_SLOW);
+            break;
+
+        case SERVO_FAST:
+            Servo_SweepStep(SERVO_SWEEP_SPEED_FAST);
+            break;
+    }
+
+    Servo_SetPulse(s_servo.positionUs);
+}
+
+void Servo_SetMode(ServoMode mode)
+{
+    /* 只记模式，不动位置：切换瞬间角度不跳变；方向也不重置，从当前位置连续走 */
+    s_servo.mode = mode;
+}
