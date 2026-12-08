@@ -12,6 +12,7 @@ STM32 学习过程的练习工程合集。主力板子是 STM32F103C8T6（Blue P
 | [`KK_26_12_3_KLED`](KK_26_12_3_KLED/) | 可读性重构：拆成六个模块、任务表 + 按键表、全局变量收进模块 static；自作代码独立到 `Core/App/` | 与 12_2 功能等价，外设不变 |
 | [`KK_26_12_7_KLED`](KK_26_12_7_KLED/) | ADC 接入 + 传感器故障判定 + 电平驱动状态机；代码移到根目录 `APP/` | 启用 ADC1_CH1 + DMA1 循环采样（外设配置与 12_3 相同） |
 | [`KK_26_12_8_1.0_KLED`](KK_26_12_8_1.0_KLED/) | 按 [issue #1](https://github.com/jzm008899/stm32_learning/issues/1) 整改：命名、注释、类型表达统一，行为零改变 | 同 12_7（Flash 11.4 KB / RAM 2.1 KB） |
+| [`KK_26_12_8_2.0_KLED`](KK_26_12_8_2.0_KLED/) | **加入串口控制舵机**：`MOVETO` / `MOVE` / `STOP` / `GET` / `VER`，步数、速度、方向可设 | 新增 USART3（PB10/PB11）+ DMA1_CH2/CH3（Flash 16.6 KB / RAM 2.7 KB） |
 
 每个子目录都有独立的 `README.md` 和 `.gitignore`，编译产物（`build/`）不会进仓库。
 
