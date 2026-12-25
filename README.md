@@ -17,6 +17,7 @@ STM32 学习过程的练习工程合集。主力板子是 STM32F103C8T6（Blue P
 | [`KK_26_12_14_KLED`](KK_26_12_14_KLED/) | **回到舵机并重写**：单字节角度串口控制 + 三档摆动；代码移到 `Core/App/{Inc,Src}`，LED 改普通 GPIO | 舵机 PA7（50 Hz）、USART3 保留；移除 TB6612（Flash 12.8 KB / RAM 2.1 KB） |
 | [`KK_26_12_19_KLED`](KK_26_12_19_KLED/) | **换回直流电机并补齐**：方向可逆 + 速度渐变 + 二进制帧协议（AA 帧头/校验和）+ 指令历史写 Flash；调度改主循环 `HAL_GetTick` | TB6612（PB8/PB9 方向 + PA7 20 kHz PWM），USART3 保留（Flash 14.6 KB / RAM 2.2 KB） |
 | [`KK_26_12_22_KLED`](KK_26_12_22_KLED/) | **结构收敛**：`motor` + `motor_config` 合并为 `motor_ctrl`；调度器改为按频率（1000/100/50 Hz）；接口命名统一 | 外设与协议同 12_19（Flash 14.5 KB / RAM 2.2 KB） |
+| [`KK_26_12_25_KLED`](KK_26_12_25_KLED/) | 加入 **OLED（I2C1，SSD1306）状态显示**：当前/目标速度、方向、停机标志、控制来源 | 新增 I2C1（PB6 SCL / PB7 SDA）；**实测问题：整页刷新慢，斜坡看不清**（Flash 20.9 KB / RAM 3.7 KB） |
 
 每个子目录都有独立的 `README.md` 和 `.gitignore`，编译产物（`build/`）不会进仓库。
 
